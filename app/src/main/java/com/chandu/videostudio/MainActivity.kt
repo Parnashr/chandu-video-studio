@@ -211,7 +211,7 @@ private fun ShreeStudioEditor() {
 
 @Composable
 private fun StudioAction(title: String, subtitle: String, tint: Color, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().weight(1f).clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = Color(0xFF182331)), shape = RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, tint.copy(alpha = .55f))) {
+    Card(Modifier.fillMaxWidth().height(47.dp).clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = Color(0xFF182331)), shape = RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, tint.copy(alpha = .55f))) {
         Column(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, color = tint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text(subtitle, color = Color.LightGray, fontSize = 8.sp, maxLines = 1)
