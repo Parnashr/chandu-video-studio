@@ -7,41 +7,24 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,14 +32,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
-import androidx.compose.ui.viewinterop.AndroidView
 
 private val StudioBg = Color(0xFF090817)
 private val Panel = Color(0xFF211B38)
 private val Accent = Color(0xFFFFD166)
+private val ClipColor = Color(0xFF416B88)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,29 +49,34 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Accent, background = StudioBg, surface = Panel,
                 onPrimary = Color.Black, onBackground = Color.White, onSurface = Color.White
-            )) { StudioHome() }
+            )) { StudioEditor() }
         }
     }
 }
 
 @Composable
-private fun StudioHome() {
+private fun StudioEditor() {
     val context = LocalContext.current
-    var selectedVideo by remember { mutableStateOf<Uri?>(null) }
-    var status by remember { mutableStateOf("Start by importing a video from your phone.") }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            selectedVideo = uri
-            status = "Video loaded. Preview it below."
+    var clips by remember { mutableStateOf(listOf<Uri>()) }
+    var selectedIndex by remember { mutableIntStateOf(0) }
+    var status by remember { mutableStateOf("మీ ఫోన్ నుంచి ఒకటి లేదా అంతకంటే ఎక్కువ వీడియోలను జోడించండి.") }
+    val player = remember { ExoPlayer.Builder(context).build() }
+    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isNotEmpty()) {
+            clips = clips + uris
+            selectedIndex = clips.lastIndex
+            status = "${uris.size} వీడియో(లు) జోడించబడ్డాయి. Timelineలో క్లిప్‌ను ఎంచుకోండి."
         }
     }
-    val player = remember { ExoPlayer.Builder(context).build() }
 
-    LaunchedEffect(selectedVideo) {
-        selectedVideo?.let {
-            player.setMediaItem(MediaItem.fromUri(it))
+    LaunchedEffect(clips) {
+        if (clips.isNotEmpty()) {
+            val items = clips.map { MediaItem.fromUri(it) }
+            player.setMediaItems(items, selectedIndex.coerceIn(0, clips.lastIndex), 0L)
             player.prepare()
             player.playWhenReady = false
+        } else {
+            player.clearMediaItems()
         }
     }
     DisposableEffect(Unit) { onDispose { player.release() } }
@@ -95,26 +84,25 @@ private fun StudioHome() {
     Column(
         modifier = Modifier.fillMaxSize()
             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF241342), StudioBg, Color(0xFF080B18))))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("SHREE STUDIO  ✦  AI CREATIVE", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("VIDEO EDITOR", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+            Column(Modifier.weight(1f)) {
+                Text("SHREE STUDIO  ✦  AI CREATIVE", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Text("PRO VIDEO EDITOR", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
             }
-            Text("AI", color = Accent, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            Text("✦", color = Accent, fontSize = 28.sp)
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF38245E)), shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("మీ ఆలోచనలకు కొత్త రూపం", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Create amazing videos with simple steps", color = Color(0xFFE2D7FF), fontSize = 12.sp)
-                Text("మొదట మీ వీడియోను ఎంచుకోండి", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF38245E)), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                Text("మీ కథను మీ స్టైల్‌లో ఎడిట్ చేయండి", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("Multi-clip timeline • Video preview • Clip arrangement", color = Color(0xFFE2D7FF), fontSize = 11.sp)
             }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Color.Black), shape = RoundedCornerShape(18.dp)) {
-            Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
-                if (selectedVideo != null) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color.Black), shape = RoundedCornerShape(16.dp)) {
+            Box(Modifier.fillMaxWidth().height(205.dp), contentAlignment = Alignment.Center) {
+                if (clips.isNotEmpty()) {
                     AndroidView(
                         factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
                         update = { it.player = player },
@@ -123,55 +111,102 @@ private fun StudioHome() {
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("▶", color = Accent, fontSize = 42.sp)
-                        Text("ఇక్కడ మీ వీడియో కనిపిస్తుంది", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Your video preview", color = Color.LightGray, fontSize = 11.sp)
+                        Text("మీ వీడియో Preview ఇక్కడ కనిపిస్తుంది", color = Color.White, fontSize = 13.sp)
                     }
                 }
             }
         }
-        Button(onClick = { picker.launch("video/*") }, modifier = Modifier.fillMaxWidth()) {
-            androidx.compose.material3.Icon(Icons.Default.Add, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("వీడియో ఎంచుకోండి  |  Choose Video", fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { videoPicker.launch("video/*") }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(Modifier.width(5.dp))
+                Text("వీడియోలు జోడించండి", fontSize = 12.sp)
+            }
+            OutlinedButton(
+                onClick = { if (player.isPlaying) player.pause() else player.play() },
+                enabled = clips.isNotEmpty(), modifier = Modifier.weight(0.75f)
+            ) {
+                Icon(if (player.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = null)
+                Text(if (player.isPlaying) "Pause" else "Play")
+            }
         }
-        Text(status, color = Accent, fontSize = 12.sp)
-        Text("సులభమైన టూల్స్  |  EDIT TOOLS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ToolChip("కట్ చేయండి", "Trim", Icons.Default.ContentCut)
-            ToolChip("పాట కలపండి", "Music", Icons.Default.MusicNote)
-            ToolChip("అక్షరాలు", "Text", Icons.Default.TextFields)
-            ToolChip("మరిన్ని", "More tools", Icons.Default.PlayArrow)
+        Text(status, color = Accent, fontSize = 11.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("MULTI-TRACK TIMELINE", color = Accent, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text("${clips.size} Clips", color = Color.LightGray, fontSize = 11.sp)
         }
-        Text("వీడియో టైమ్‌లైన్  |  TIMELINE", color = Accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (selectedVideo == null) "No clip added yet" else "Video track • 1 clip", fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    repeat(8) {
-                        Box(
-                            Modifier.weight(1f).height(34.dp)
-                                .background(if (selectedVideo == null) Color(0xFF343B4A) else Color(0xFF426B83), RoundedCornerShape(4.dp))
-                        )
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (clips.isEmpty()) {
+                    Text("ఇంకా క్లిప్‌లు లేవు. పై Add Videos బటన్ నొక్కండి.", color = Color.LightGray, fontSize = 12.sp)
+                } else {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        itemsIndexed(clips) { index, uri ->
+                            Column(
+                                Modifier.width(112.dp)
+                                    .background(if (index == selectedIndex) Color(0xFF60458D) else ClipColor, RoundedCornerShape(9.dp))
+                                    .clickable {
+                                        selectedIndex = index
+                                        player.seekTo(index, 0L)
+                                        player.pause()
+                                    }.padding(9.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(Icons.Default.Movie, contentDescription = null, tint = Accent)
+                                Text("CLIP ${index + 1}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(if (index == selectedIndex) "Selected" else "Tap to select", color = Color.White.copy(alpha = .8f), fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Selected: Clip ${selectedIndex + 1}", color = Color.White, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                        IconButton(onClick = {
+                            if (selectedIndex > 0) {
+                                val list = clips.toMutableList()
+                                val item = list.removeAt(selectedIndex)
+                                list.add(selectedIndex - 1, item)
+                                clips = list
+                                selectedIndex--
+                            }
+                        }, enabled = selectedIndex > 0) { Icon(Icons.Default.ArrowBack, contentDescription = "Move clip left", tint = Accent) }
+                        IconButton(onClick = {
+                            if (selectedIndex < clips.lastIndex) {
+                                val list = clips.toMutableList()
+                                val item = list.removeAt(selectedIndex)
+                                list.add(selectedIndex + 1, item)
+                                clips = list
+                                selectedIndex++
+                            }
+                        }, enabled = selectedIndex < clips.lastIndex) { Icon(Icons.Default.ArrowForward, contentDescription = "Move clip right", tint = Accent) }
+                        IconButton(onClick = {
+                            clips = clips.filterIndexed { index, _ -> index != selectedIndex }
+                            selectedIndex = (selectedIndex - 1).coerceAtLeast(0)
+                            status = "ఎంచుకున్న క్లిప్ తొలగించబడింది."
+                        }) { Icon(Icons.Default.Delete, contentDescription = "Delete clip", tint = Color(0xFFFF8A80)) }
                     }
                 }
-                Text("మీ వీడియో ఎడిటింగ్ సౌకర్యాలు దశలవారీగా జతచేస్తున్నాం.", color = Color.LightGray, fontSize = 11.sp)
             }
+        }
+        Text("EDITING WORKSPACE", color = Accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            FeatureRow("✂️  Trim / Split", "తదుపరి దశలో నిజమైన క్లిప్ కట్ మరియు Split")
+            FeatureRow("🎵  Music & Voice", "Background music, voice recording, volume")
+            FeatureRow("🔤  Text & Stickers", "Telugu / English titles, captions, stickers")
+            FeatureRow("✨  Effects & Transitions", "Filters, transitions, animation, overlays")
+            FeatureRow("🟩  Chroma Key & Keyframes", "Green screen, motion controls, speed")
+            FeatureRow("📤  Export", "720p / 1080p / 4K — device support ఆధారంగా")
         }
         Spacer(Modifier.weight(1f))
-        Text("మీ వీడియోలు మీ ఫోన్‌లోనే ఉంటాయి  •  Your files stay on your device", color = Color.Gray, fontSize = 10.sp)
+        Text("SHREE STUDIO • Editing stays on your device", color = Color.Gray, fontSize = 10.sp)
     }
 }
 
 @Composable
-private fun ToolChip(title: String, description: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(12.dp)) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            androidx.compose.material3.Icon(icon, contentDescription = description, tint = Accent, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+private fun FeatureRow(title: String, detail: String) {
+    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 8.dp)) {
+            Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(detail, color = Color.LightGray, fontSize = 10.sp)
         }
     }
 }
