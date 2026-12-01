@@ -100,8 +100,8 @@ private fun StudioHome() {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("CHANDU  ✦  AI CREATIVE", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("VIDEO STUDIO", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                Text("SHREE STUDIO  ✦  AI CREATIVE", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("VIDEO EDITOR", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
             }
             Text("AI", color = Accent, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
         }
